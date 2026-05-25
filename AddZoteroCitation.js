@@ -111,12 +111,23 @@ function extractCitationKeys(html) {
 // === Fetch bibliography from Zotero Better BibTeX ===
 async function fetchBibliographyHTML(citationKeys) {
     const url = 'http://127.0.0.1:23119/better-bibtex/json-rpc';
-    const res = await api.axios.post(url, {
-        jsonrpc: "2.0",
-        method: "item.bibliography",
-        params: [citationKeys, { contentType: "html", id: "apa" }]
+    const data = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            jsonrpc: "2.0",
+            method: "item.bibliography",
+            params: [citationKeys, { contentType: "html", id: "apa" }]
+        })
+    }).then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        return response.json();
     });
-    return res.data.result;
+    return data.result;
 }
 
 // === Update references section ===
@@ -221,8 +232,15 @@ async function insertZoteroCitation() {
     let result;
     try {
         result = await api.runAsyncOnBackendWithManualTransactionHandling(async () => {
-            const res = await api.axios.get('http://127.0.0.1:23119/better-bibtex/cayw?format=json');
-            return res.data;
+            const data = await fetch(
+                'http://127.0.0.1:23119/better-bibtex/cayw?format=json'
+            ).then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            });
+            return data;
         });
     } catch (e) {
         return api.showMessage(msg.connectionFailed(e), 5000);
